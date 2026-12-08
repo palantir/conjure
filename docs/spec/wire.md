@@ -285,14 +285,14 @@ This is unrelated to the `Accept` request header (see [Accept header](#242-accep
 
 Servers:
   - must accept non-binary request bodies sent with `Content-Type: application/json`.
-  - must reject a request body whose `Content-Type` they do not accept before invoking the endpoint's implementation, using the `Conjure:UnsupportedMediaType` error and HTTP status code `415` (see [Conjure errors](#34-conjure-errors)). Servers should include an `Accept` header listing the media types they accept in that response.
+  - must reject a request body whose `Content-Type` they do not accept before invoking the endpoint's implementation, using the `Conjure:UnsupportedMediaType` error and HTTP status code `415` (see [Conjure errors](#34-conjure-errors)). Servers should include an `Accept` header listing the media types they accept in that response. Servers must not send `415` once they have invoked the endpoint's implementation.
   - must only advertise a media type for an endpoint if every server that can receive requests for that endpoint at the same base URI accepts it. For example, servers behind a load balancer must not advertise Smile unless every server behind it accepts Smile.
   - need not advertise on every response.
 
 Clients:
   - must not send a request body in a format other than JSON until a response from the same base URI and endpoint has advertised its media type. Clients must not treat wildcard media ranges, or media types with a quality of `0`, as advertisements.
   - may choose any advertised media type that they support.
-  - should resend a request whose body was rejected with `415` using the JSON format, and should then stop sending other formats to that endpoint at that base URI. Servers reject such bodies before invoking the endpoint's implementation, so the resend is safe for any endpoint.
+  - should, when a request whose body they sent in a format other than JSON is rejected with `415`, resend it once with a JSON body and then stop sending other formats to that endpoint at that base URI. The resend is safe for any endpoint because servers only send `415` before invoking the endpoint's implementation. A `415` can also come from an intermediary, or concern the request's `Content-Encoding` rather than its format ([RFC 9110 section 15.5.16](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16)), so if the resent request is also rejected, clients must return that response rather than resend again. A `415` in response to a JSON body is an ordinary error and does not cause a resend.
 
 ## 5. JSON format
 This format describes how all Conjure types are serialized into and deserialized from JSON ([RFC 7159](https://tools.ietf.org/html/rfc7159)).
