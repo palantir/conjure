@@ -127,8 +127,8 @@ For query parameters of type `list<T>` or `set<T>`, each value should result in 
 ### 2.3. Body parameter
 The endpoint `body` argument must be serialized using the [JSON format][], unless:
   - the de-aliased argument is type `binary`: the clients must write the raw binary bytes directly to the request body
-  - the de-aliased argument is type `optional<T>` and the value is not present: it is recommended to send an empty request body, although clients may alternatively send the JSON value `null`.
-  - the server has advertised that the endpoint accepts the [Smile format][] (see [Negotiated request encodings][]): clients may serialize the argument using the Smile format instead.
+  - the de-aliased argument is type `optional<T>` and the value is not present: it is recommended to send an empty request body, although clients may alternatively send the value `null` in the body's format (the JSON value `null`, or the Smile value `null` if the body is serialized using the [Smile format][]).
+  - the de-aliased argument is not type `binary` and the server has advertised that the endpoint accepts the [Smile format][] (see [Negotiated request encodings][]): clients may serialize the argument using the Smile format instead.
 It is recommended to add a `Content-Length` header for [compatibility](https://tools.ietf.org/html/rfc2616#section-4.4) with HTTP/1.0 servers.
 
 For example, the following Conjure endpoint defines a request body:
@@ -250,7 +250,7 @@ TIMEOUT                    | 500
 CUSTOM_CLIENT              | 400
 CUSTOM_SERVER              | 500
 
-The one exception is the error a server sends when it rejects a request body because of its `Content-Type` (see [Negotiated request encodings][]). That error has code `INVALID_ARGUMENT` and name `Conjure:UnsupportedMediaType`, and must be sent with HTTP status code [`415 Unsupported Media Type`](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16).
+An exception is the error a server sends when it rejects a request body because of its `Content-Type` (see [Negotiated request encodings][]). That error has code `INVALID_ARGUMENT` and name `Conjure:UnsupportedMediaType`, and must be sent with HTTP status code [`415 Unsupported Media Type`](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16).
 
 
 ## 4. Behaviour
@@ -276,7 +276,11 @@ The Conjure wire specification is compatible with HTTP/2, but it is not required
 Clients must tolerate an endpoint that is expected to return no value to return an arbitrary JSON value.
 
 ### 4.8. Negotiated request encodings
-Clients serialize non-binary request bodies using the [JSON format][] by default. Servers may also accept request bodies serialized using the [Smile format][], and may advertise this by listing the media types an endpoint accepts in an `Accept` response header, as described in [RFC 9110 section 12.5.1](https://www.rfc-editor.org/rfc/rfc9110#section-12.5.1). For example:
+This section applies only to endpoints whose de-aliased `body` argument is not type `binary`. Binary bodies are always sent as `application/octet-stream` (see [Content-Type Header](#241-content-type-header)).
+
+Here, an _endpoint_ is a Conjure endpoint, identified by its HTTP method and path template, and a _base URI_ is the scheme, host, port and path prefix that a client sends requests to, for example one of the URIs the client is configured with.
+
+Clients serialize request bodies using the [JSON format][] by default. Servers may also accept request bodies serialized using the [Smile format][], and may advertise this by listing the media types an endpoint accepts in an `Accept` response header, as described in [RFC 9110 section 12.5.1](https://www.rfc-editor.org/rfc/rfc9110#section-12.5.1). For example:
 ```
 Accept: application/json, application/x-jackson-smile
 ```
@@ -284,15 +288,17 @@ Accept: application/json, application/x-jackson-smile
 This is unrelated to the `Accept` request header (see [Accept header](#242-accept-header)), which lists the media types a client accepts in responses.
 
 Servers:
-  - must accept non-binary request bodies sent with `Content-Type: application/json`.
-  - must reject a request body whose `Content-Type` they do not accept before invoking the endpoint's implementation, using the `Conjure:UnsupportedMediaType` error and HTTP status code `415` (see [Conjure errors](#34-conjure-errors)). Servers should include an `Accept` header listing the media types they accept in that response. Servers must not send `415` once they have invoked the endpoint's implementation.
+  - must accept request bodies sent with `Content-Type: application/json`.
+  - must reject a non-empty request body whose `Content-Type` they do not accept before invoking the endpoint's implementation, using the `Conjure:UnsupportedMediaType` error and HTTP status code `415` (see [Conjure errors](#34-conjure-errors)). Servers should include an `Accept` header listing the media types they accept in that response. Servers must not send that error for any other reason, and must not send `415` once they have invoked the endpoint's implementation.
+  - must only advertise the media types of formats defined by this specification: `application/json` and `application/x-jackson-smile`.
   - must only advertise a media type for an endpoint if every server that can receive requests for that endpoint at the same base URI accepts it. For example, servers behind a load balancer must not advertise Smile unless every server behind it accepts Smile.
   - need not advertise on every response.
 
 Clients:
   - must not send a request body in a format other than JSON until a response from the same base URI and endpoint has advertised its media type. Clients must not treat wildcard media ranges, or media types with a quality of `0`, as advertisements.
-  - may choose any advertised media type that they support.
-  - should, when a request whose body they sent in a format other than JSON is rejected with `415`, resend it once with a JSON body and then stop sending other formats to that endpoint at that base URI. The resend is safe for any endpoint because servers only send `415` before invoking the endpoint's implementation. A `415` can also come from an intermediary, or concern the request's `Content-Encoding` rather than its format ([RFC 9110 section 15.5.16](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16)), so if the resent request is also rejected, clients must return that response rather than resend again. A `415` in response to a JSON body is an ordinary error and does not cause a resend.
+  - must only send the Smile format in place of JSON, even if a server advertises other media types.
+  - should resend a request once with a JSON body if they sent its body in the Smile format and the server rejected it with HTTP status code `415` and the `Conjure:UnsupportedMediaType` error. The resend is safe for any endpoint because servers only send that error before invoking the endpoint's implementation. A `415` without that error may come from an intermediary, or concern the request's `Content-Encoding` rather than its format ([RFC 9110 section 15.5.16](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16)), so clients must not resend in response to it. If the resent request is also rejected, clients must return that response rather than resend again.
+  - must, after such a rejection, stop sending the Smile format to that endpoint at that base URI and ignore later advertisements for it. Otherwise servers that disagree behind one base URI could make the client alternate between formats indefinitely.
 
 ## 5. JSON format
 This format describes how all Conjure types are serialized into and deserialized from JSON ([RFC 7159](https://tools.ietf.org/html/rfc7159)).
