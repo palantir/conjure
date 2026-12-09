@@ -250,8 +250,6 @@ TIMEOUT                    | 500
 CUSTOM_CLIENT              | 400
 CUSTOM_SERVER              | 500
 
-An exception is the error a server sends when it rejects a request body because of its `Content-Type` (see [Negotiated request encodings][]). That error has code `INVALID_ARGUMENT` and name `Conjure:UnsupportedMediaType`, and must be sent with HTTP status code [`415 Unsupported Media Type`](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16).
-
 
 ## 4. Behaviour
 ### 4.1. Forward compatible clients
@@ -289,16 +287,16 @@ This is unrelated to the `Accept` request header (see [Accept header](#242-accep
 
 Servers:
   - must accept request bodies sent with `Content-Type: application/json`.
-  - must reject a non-empty request body sent with `Content-Type: application/x-jackson-smile` if they do not accept the Smile format, and should reject any other non-empty request body whose `Content-Type` they do not accept. Servers reject these bodies before invoking the endpoint's implementation, using the `Conjure:UnsupportedMediaType` error and HTTP status code `415` (see [Conjure errors](#34-conjure-errors)). Servers should include an `Accept` header listing the media types they accept in that response, and must not send that error for any other reason.
+  - must reject a non-empty request body sent with `Content-Type: application/x-jackson-smile` if they do not accept the Smile format, and should reject any other non-empty request body whose `Content-Type` they do not accept. Servers reject these bodies with HTTP status code [`415 Unsupported Media Type`](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16), and should include an `Accept` header listing the media types they accept in that response.
+  - must only send HTTP status code `415` before invoking the endpoint's implementation.
   - must only advertise the media types of formats defined by this specification: `application/json` and `application/x-jackson-smile`.
-  - must only advertise a media type for an endpoint if every server that can receive requests for that endpoint at the same base URI accepts it. For example, servers behind a load balancer must not advertise Smile unless every server behind it accepts Smile.
   - need not advertise on every response.
 
 Clients:
   - must not send a request body in a format other than JSON until a response from the same base URI and endpoint has advertised its media type. Clients must not treat wildcard media ranges, or media types with a quality of `0`, as advertisements.
   - must only send the Smile format in place of JSON, even if a server advertises other media types.
-  - should resend a request once with a JSON body if they sent its body in the Smile format and the server rejected it with HTTP status code `415` and the `Conjure:UnsupportedMediaType` error. The resend is safe for any endpoint because servers only send that error before invoking the endpoint's implementation. A `415` without that error may come from an intermediary, or concern the request's `Content-Encoding` rather than its format ([RFC 9110 section 15.5.16](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16)), so clients must not resend in response to it. If the resent request is also rejected, clients must return that response rather than resend again.
-  - must, after such a rejection, stop sending the Smile format to that endpoint at that base URI and ignore later advertisements for it. Otherwise servers that disagree behind one base URI could make the client alternate between formats indefinitely.
+  - should resend a request once with a JSON body if they sent its body in the Smile format and the response has HTTP status code `415`. The resend is safe for any endpoint because servers only send `415` before invoking the endpoint's implementation.
+  - must, after such a response, send JSON to that endpoint at that base URI until a later response advertises the Smile format again.
 
 ## 5. JSON format
 This format describes how all Conjure types are serialized into and deserialized from JSON ([RFC 7159](https://tools.ietf.org/html/rfc7159)).
