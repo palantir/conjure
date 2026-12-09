@@ -289,7 +289,7 @@ This is unrelated to the `Accept` request header (see [Accept header](#242-accep
 
 Servers:
   - must accept request bodies sent with `Content-Type: application/json`.
-  - must reject a non-empty request body whose `Content-Type` they do not accept before invoking the endpoint's implementation, using the `Conjure:UnsupportedMediaType` error and HTTP status code `415` (see [Conjure errors](#34-conjure-errors)). Servers should include an `Accept` header listing the media types they accept in that response. Servers must not send that error for any other reason, and must not send `415` once they have invoked the endpoint's implementation.
+  - must reject a non-empty request body sent with `Content-Type: application/x-jackson-smile` if they do not accept the Smile format, and should reject any other non-empty request body whose `Content-Type` they do not accept. Servers reject these bodies before invoking the endpoint's implementation, using the `Conjure:UnsupportedMediaType` error and HTTP status code `415` (see [Conjure errors](#34-conjure-errors)). Servers should include an `Accept` header listing the media types they accept in that response, and must not send that error for any other reason.
   - must only advertise the media types of formats defined by this specification: `application/json` and `application/x-jackson-smile`.
   - must only advertise a media type for an endpoint if every server that can receive requests for that endpoint at the same base URI accepts it. For example, servers behind a load balancer must not advertise Smile unless every server behind it accepts Smile.
   - need not advertise on every response.
