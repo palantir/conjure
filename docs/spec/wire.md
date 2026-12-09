@@ -287,7 +287,7 @@ This is unrelated to the `Accept` request header (see [Accept header](#242-accep
 
 Servers:
   - must accept request bodies sent with `Content-Type: application/json`.
-  - must reject a non-empty request body sent with `Content-Type: application/x-jackson-smile` if they do not accept the Smile format, and should reject any other non-empty request body whose `Content-Type` they do not accept. Servers reject these bodies with HTTP status code [`415 Unsupported Media Type`](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16), and should include an `Accept` header listing the media types they accept in that response.
+  - should reject a non-empty request body whose `Content-Type` they do not accept with HTTP status code [`415 Unsupported Media Type`](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16), and should include an `Accept` header listing the media types they accept in that response.
   - must only send HTTP status code `415` before invoking the endpoint's implementation.
   - must only advertise the media types of formats defined by this specification: `application/json` and `application/x-jackson-smile`.
   - need not advertise on every response.
