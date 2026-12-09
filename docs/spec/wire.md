@@ -296,7 +296,7 @@ Clients:
   - must not send a request body in a format other than JSON until a response from the same base URI and endpoint has advertised its media type. Clients must not treat wildcard media ranges, or media types with a quality of `0`, as advertisements.
   - must only send the Smile format in place of JSON, even if a server advertises other media types.
   - should resend a request once with a JSON body if they sent its body in the Smile format and the response has HTTP status code `415`. The resend is safe for any endpoint because servers only send `415` before invoking the endpoint's implementation.
-  - must, after such a response, send JSON to that endpoint at that base URI until a later response advertises the Smile format again.
+  - must, after such a response, send JSON to that endpoint at that base URI for the rest of the client's lifetime, ignoring later advertisements. Otherwise servers that disagree behind one base URI could make the client alternate between formats indefinitely.
 
 ## 5. JSON format
 This format describes how all Conjure types are serialized into and deserialized from JSON ([RFC 7159](https://tools.ietf.org/html/rfc7159)).
