@@ -35,6 +35,7 @@ Generated using https://github.com/jonschlinkert/markdown-toc:
   * [4.5. CORS and HTTP preflight requests](#_45-cors-and-http-preflight-requests)
   * [4.6. HTTP/2](#_46-http2)
   * [4.7. Clients tolerate void endpoints returning JSON](#_47-clients-tolerate-void-endpoints-returning-json)
+  * [4.8. Negotiated request encodings](#_48-negotiated-request-encodings)
 - [5. JSON format](#_5-json-format)
   * [5.1. Built-in types](#_51-built-in-types)
   * [5.2. Container types](#_52-container-types)
@@ -58,6 +59,7 @@ Generated using https://github.com/jonschlinkert/markdown-toc:
 [JSON format]: #5-json-format
 [Smile format]: #6-smile-format
 [PLAIN format]: #7-plain-format
+[Negotiated request encodings]: #48-negotiated-request-encodings
 [URL encoded]: https://tools.ietf.org/html/rfc3986#section-2.1
 [Path parameters]: ./conjure_definitions.md#path-templating
 
@@ -125,7 +127,8 @@ For query parameters of type `list<T>` or `set<T>`, each value should result in 
 ### 2.3. Body parameter
 The endpoint `body` argument must be serialized using the [JSON format][], unless:
   - the de-aliased argument is type `binary`: the clients must write the raw binary bytes directly to the request body
-  - the de-aliased argument is type `optional<T>` and the value is not present: it is recommended to send an empty request body, although clients may alternatively send the JSON value `null`.
+  - the de-aliased argument is type `optional<T>` and the value is not present: it is recommended to send an empty request body, although clients may alternatively send the value `null` in the body's format (the JSON value `null`, or the Smile value `null` if the body is serialized using the [Smile format][]).
+  - the de-aliased argument is not type `binary` and the server has advertised that the endpoint accepts the [Smile format][] (see [Negotiated request encodings][]): clients may serialize the argument using the Smile format instead.
 It is recommended to add a `Content-Length` header for [compatibility](https://tools.ietf.org/html/rfc2616#section-4.4) with HTTP/1.0 servers.
 
 For example, the following Conjure endpoint defines a request body:
@@ -146,6 +149,7 @@ Conjure `header` parameters must be serialized in the [PLAIN format][] and trans
 #### 2.4.1. Content-Type Header
 A `Content-Type` header must be added if the endpoint defines a `body` argument.
 - If the de-aliased body type is `binary`, the Content-Type `application/octet-stream` must be used.
+- If the body is serialized using the [Smile format][], the Content-Type `application/x-jackson-smile` must be used.
 - Otherwise, clients must use `application/json`.
 
 _Note that the default encoding for `application/json` content type is [`UTF-8`](http://www.ietf.org/rfc/rfc4627.txt)._
@@ -268,6 +272,31 @@ The Conjure wire specification is compatible with HTTP/2, but it is not required
 
 ### 4.7. Clients tolerate void endpoints returning JSON
 Clients must tolerate an endpoint that is expected to return no value to return an arbitrary JSON value.
+
+### 4.8. Negotiated request encodings
+This section applies only to endpoints whose de-aliased `body` argument is not type `binary`. Binary bodies are always sent as `application/octet-stream` (see [Content-Type Header](#241-content-type-header)).
+
+Here, an _endpoint_ is a Conjure endpoint, identified by its HTTP method and path template, and a _base URI_ is the scheme, host, port and path prefix that a client sends requests to, for example one of the URIs the client is configured with.
+
+Clients serialize request bodies using the [JSON format][] by default. Servers may also accept request bodies serialized using the [Smile format][], and may advertise this by listing the media types an endpoint accepts in an `Accept` response header, as described in [RFC 9110 section 12.5.1](https://www.rfc-editor.org/rfc/rfc9110#section-12.5.1). For example:
+```
+Accept: application/json, application/x-jackson-smile
+```
+
+This is unrelated to the `Accept` request header (see [Accept header](#242-accept-header)), which lists the media types a client accepts in responses.
+
+Servers:
+  - must accept request bodies sent with `Content-Type: application/json`.
+  - should reject a non-empty request body whose `Content-Type` they do not accept with HTTP status code [`415 Unsupported Media Type`](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16), and should include an `Accept` header listing the media types they accept in that response.
+  - must only send HTTP status code `415` before invoking the endpoint's implementation.
+  - must only advertise the media types of formats defined by this specification: `application/json` and `application/x-jackson-smile`.
+  - need not advertise on every response.
+
+Clients:
+  - must not send a request body in a format other than JSON until a response from the same base URI and endpoint has advertised its media type. Clients must not treat wildcard media ranges, or media types with a quality of `0`, as advertisements.
+  - must only send the Smile format in place of JSON, even if a server advertises other media types.
+  - should resend a request once with a JSON body if they sent its body in the Smile format and the response has HTTP status code `415`. The resend is safe for any endpoint because servers only send `415` before invoking the endpoint's implementation.
+  - must, after such a response, send JSON to that endpoint at that base URI until a later response advertises the Smile format again.
 
 ## 5. JSON format
 This format describes how all Conjure types are serialized into and deserialized from JSON ([RFC 7159](https://tools.ietf.org/html/rfc7159)).
