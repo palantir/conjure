@@ -288,15 +288,15 @@ This is unrelated to the `Accept` request header (see [Accept header](#242-accep
 Servers:
   - must accept request bodies sent with `Content-Type: application/json`.
   - should reject a non-empty request body whose `Content-Type` they do not accept with HTTP status code [`415 Unsupported Media Type`](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.16), and should include an `Accept` header listing the media types they accept in that response.
-  - must only send HTTP status code `415` before invoking the endpoint's implementation.
+  - must only send HTTP status code `415` before invoking the endpoint's implementation. In particular, a server that receives a `415` from a service it calls must not return that status to its own caller.
   - must only advertise the media types of formats defined by this specification: `application/json` and `application/x-jackson-smile`.
   - need not advertise on every response.
 
 Clients:
   - must not send a request body in a format other than JSON until a response from the same base URI and endpoint has advertised its media type. Clients must not treat wildcard media ranges, or media types with a quality of `0`, as advertisements.
   - must only send the Smile format in place of JSON, even if a server advertises other media types.
-  - should resend a request once with a JSON body if they sent its body in the Smile format and the response has HTTP status code `415`. The resend is safe for any endpoint because servers only send `415` before invoking the endpoint's implementation.
-  - must, after such a response, send JSON to that endpoint at that base URI for the rest of the client's lifetime, ignoring later advertisements. Otherwise servers that disagree behind one base URI could make the client alternate between formats indefinitely.
+  - should resend a request once with a JSON body if they sent its body in the Smile format and the response has HTTP status code `415`. The status code alone is sufficient, even if the response has no body. The resend is safe for any endpoint because servers only send `415` before invoking the endpoint's implementation.
+  - must, after such a response, send JSON to that endpoint at that base URI for the rest of the client's lifetime, ignoring later advertisements, including from other addresses the base URI resolves to. Otherwise servers that disagree behind one base URI could make the client alternate between formats indefinitely.
 
 ## 5. JSON format
 This format describes how all Conjure types are serialized into and deserialized from JSON ([RFC 7159](https://tools.ietf.org/html/rfc7159)).
