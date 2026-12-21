@@ -28,15 +28,15 @@ com.palantir.conjure.java.api:errors:2.84.0 (1 constraints: 2610b2a9)
 
 com.palantir.ri:resource-identifier:2.27.0 (1 constraints: 2310a3a9)
 
-com.palantir.safe-logging:logger:3.22.0 (2 constraints: 8e1c53ec)
+com.palantir.safe-logging:logger:3.23.0 (2 constraints: 8e1c53ec)
 
-com.palantir.safe-logging:logger-slf4j:3.22.0 (1 constraints: 320e9150)
+com.palantir.safe-logging:logger-slf4j:3.23.0 (1 constraints: 330e9450)
 
-com.palantir.safe-logging:logger-spi:3.22.0 (2 constraints: 731e78b0)
+com.palantir.safe-logging:logger-spi:3.23.0 (2 constraints: 751eaeb0)
 
-com.palantir.safe-logging:preconditions:3.22.0 (6 constraints: 405f7219)
+com.palantir.safe-logging:preconditions:3.23.0 (6 constraints: 405f7219)
 
-com.palantir.safe-logging:safe-logging:3.22.0 (7 constraints: c07173db)
+com.palantir.safe-logging:safe-logging:3.23.0 (7 constraints: c371aedc)
 
 com.palantir.syntactic-paths:syntactic-paths:0.25.0 (1 constraints: 3905363b)
 
