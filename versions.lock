@@ -34,11 +34,11 @@ com.palantir.safe-logging:logger-slf4j:3.23.0 (1 constraints: 330e9450)
 
 com.palantir.safe-logging:logger-spi:3.23.0 (2 constraints: 751eaeb0)
 
-com.palantir.safe-logging:preconditions:3.23.0 (6 constraints: 405f7219)
+com.palantir.safe-logging:preconditions:3.23.0 (6 constraints: 415fc819)
 
-com.palantir.safe-logging:safe-logging:3.23.0 (7 constraints: c371aedc)
+com.palantir.safe-logging:safe-logging:3.23.0 (7 constraints: c471b1dc)
 
-com.palantir.syntactic-paths:syntactic-paths:0.25.0 (1 constraints: 3905363b)
+com.palantir.syntactic-paths:syntactic-paths:0.26.0 (1 constraints: 3a05393b)
 
 com.palantir.tokens:auth-tokens:4.15.0 (1 constraints: 2210a5a9)
 
