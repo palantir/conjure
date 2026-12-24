@@ -403,7 +403,7 @@ Conjure&nbsp;Type | Smile Type | Comments |
 `safelong`        | Long       |
 `string`          | String     |
 `uuid`            | Binary     | UUIDs are encoded as 16 big-endian bytes.
-`any`             | N/A        |
+`any`             | N/A        | Encoded as the Smile equivalent of its [JSON format][], so a reader gets the same value from either format. Values inside an `any` that JSON writes as strings must be Smile strings, including UUIDs, binary data, and the non-finite doubles `"NaN"`, `"Infinity"` and `"-Infinity"`.
 
 ### 6.2. Container types
 Conjure&nbsp;Type | Smile Type                   | Comments |
